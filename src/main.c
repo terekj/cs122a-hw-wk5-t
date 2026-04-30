@@ -3,32 +3,31 @@ int v[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};  // data array
 int sum;
 
 #include <string.h>  // contains strlen(), strcmp(), etc.
+#include <stdint.h>
 
 #include "uart.h"  // UART driver code file
 
-int main() {
+#define FUARTCLK 7380000
+
+int cs122a_main() {
   int i;
-  sum = 10;
-  char string[64];
   UART* up;
+  UART* out;
+
   uart_init();  // initialize UARTs
-  sum = 100;
-  up = &uart[0];  // test UART0
-  uprints(up, "Enter lines from serial terminal 0\n\r");
-  sum = 1000;
-  while (1) {
-    ugets(up, string);
-    uprints(up, " ");
-    uprints(up, string);
-    uprints(up, "\n\r");
-    if (strcmp(string, "end") == 0) break;
+
+  out = &uart[0];
+
+  for(i = 0; i < 4; i++){
+    up = &uart[i];
+
+    uint32_t ibrd    = *(uint32_t*)(up->base + UARTIBRD);
+    uint8_t  lcr     = *(uint8_t*) (up->base + UARTLCR);
+
+    uint32_t baud = FUARTCLK / (16 * ibrd);
+ 
+    uprintf(out, "UART[%d] Baudrate: %u\n", i, baud);
+    uprintf(out, "UART[%d] Line Control Register: 0x%x\n", i, (uint32_t)lcr);
   }
 
-  uprints(up, "Compute sum of array:\n\r");
-  sum = 0;
-  for (i = 0; i < 10; i++) sum += v[i];
-  uprints(up, "sum = ");
-  uputc(up, (sum / 10) + '0');
-  uputc(up, (sum % 10) + '0');
-  uprints(up, "\n\rEND OF RUN\n\r");
 }
